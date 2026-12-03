@@ -1,4 +1,5 @@
 {
+  "matrix.axes": "Rows X: {x}    |    Columns Y: {y}",
   "constants.a2l_hex_calibrator_firmware_calibration": "A2L HEX Calibrator · Firmware Calibration",
   "editing.editable": "Editable",
   "editing.modified": "Modified",

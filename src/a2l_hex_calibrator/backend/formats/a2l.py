@@ -141,6 +141,7 @@ class A2L:
                 if len(lt) != 5 or lt[0] != storage_key:
                     raise FormatError("复杂 RECORD_LAYOUT 尚未支持")
                 p.dtype = fnc[1]
+                p.storage_order = fnc[2]
                 if p.dtype not in TYPES:
                     raise FormatError(f"不支持的数据类型：{p.dtype}")
                 order = opt(t[9:], "BYTE_ORDER", default=default_order)
@@ -181,6 +182,7 @@ class A2L:
                                 if int(at[3]) != int(ref.tokens[7]) or int(at[3]) < 1:
                                     raise FormatError("共享轴与表的点数不一致")
                                 dims.append(int(at[3]))
+                                p.axis_refs += (at[7],)
                                 continue
                             if len(at) < 6 or at[0] != "FIX_AXIS":
                                 raise FormatError("曲线/表无 MATRIX_DIM 且不是明确的 FIX_AXIS")

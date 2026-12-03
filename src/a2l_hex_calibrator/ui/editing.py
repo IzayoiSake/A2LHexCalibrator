@@ -22,6 +22,11 @@ class EditingMixin:
         e = self.selected()
         if not e:
             return
+        p = e.parameter
+        if p.kind == "MAP" and not p.problem and len(p.axis_refs) == 2 and p.count <= 2048:
+            from .matrix import open_matrix
+            open_matrix(self, e)
+            return
         if e.error or e.original is None or e.parameter.readonly:
             messagebox.showinfo(
                 self.tr("editing.cannot_edit"),

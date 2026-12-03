@@ -1,4 +1,5 @@
 {
+  "matrix.axes": "行轴 X：{x}    |    列轴 Y：{y}",
   "constants.a2l_hex_calibrator_firmware_calibration": "A2L HEX Calibrator · 固件标定工具",
   "editing.editable": "可编辑",
   "editing.modified": "已修改",

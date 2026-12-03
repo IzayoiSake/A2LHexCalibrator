@@ -12,6 +12,30 @@ import struct
 
 
 class GuiTests(unittest.TestCase):
+    def test_shared_axis_matrix_edits_right_byte(self):
+        import tkinter as tk
+        from tests.fixtures import session
+        from a2l_hex_calibrator.ui.matrix import open_matrix
+
+        defs = """/begin RECORD_LAYOUT Axis AXIS_PTS_X 1 UBYTE INDEX_INCR DIRECT /end RECORD_LAYOUT
+        /begin AXIS_PTS X "" 0x80000008 NO_INPUT_QUANTITY Axis 0 NO_COMPU_METHOD 2 0 255 /end AXIS_PTS
+        /begin AXIS_PTS Y "" 0x8000000A NO_INPUT_QUANTITY Axis 0 NO_COMPU_METHOD 3 0 255 /end AXIS_PTS"""
+        axes = " ".join(f"/begin AXIS_DESCR COM_AXIS NO_INPUT_QUANTITY NO_COMPU_METHOD {n} 0 255 AXIS_PTS_REF {ref} /end AXIS_DESCR" for ref, n in [("X", 2), ("Y", 3)])
+        for order, offset in (("ROW_DIR", 1), ("COLUMN_DIR", 3)):
+            text = description("UBYTE", kind="MAP", defs=defs, extra=axes, layout=f"FNC_VALUES 1 UBYTE {order} DIRECT")
+            self.app.session = s = session(text, bytes(range(13)))
+            open_matrix(self.app, s.entries[0])
+            win = next(w for w in self.app.winfo_children() if isinstance(w, tk.Toplevel))
+            widgets = list(self.widgets(win))
+            self.assertIn("[1] 9", [w.cget("text") for w in widgets if isinstance(w, ttk.Label)])
+            self.assertIn("[2] 12", [w.cget("text") for w in widgets if isinstance(w, ttk.Label)])
+            cell = next(w for w in widgets if isinstance(w, ttk.Entry) and (w.grid_info()["row"], w.grid_info()["column"]) == (2, 1))
+            self.assertEqual(cell.get(), str(offset))
+            cell.delete(0, "end")
+            cell.insert(0, "42")
+            next(w for w in widgets if isinstance(w, ttk.Button) and w.cget("text")==self.app.tr("editing.confirm_change")).invoke()
+            self.assertEqual(s.patch(), {0x80000000+offset:42})
+
     def test_hex_overwrite_confirm_and_cancel(self):
         import tempfile
         from pathlib import Path

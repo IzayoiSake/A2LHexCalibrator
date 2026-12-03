@@ -32,6 +32,19 @@ class Parameter:
     endian: str = "<"
     count: int = 1
     dimensions: tuple = ()
+    axis_refs: tuple = ()
+    storage_order: str = ""
+
+    def map_index(self, x, y):
+        """X 为显示行、Y 为显示列；A2L COLUMN_DIR 中 Y 下标连续。"""
+        nx, ny = self.dimensions
+        if not (0 <= x < nx and 0 <= y < ny):
+            raise IndexError((x, y))
+        if self.storage_order == "COLUMN_DIR":
+            return x * ny + y
+        if self.storage_order == "ROW_DIR":
+            return y * nx + x
+        raise ValueError(self.storage_order)
     low: float = -math.inf
     high: float = math.inf
     conversion: Conversion = field(default_factory=Conversion)
