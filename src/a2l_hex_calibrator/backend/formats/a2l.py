@@ -39,8 +39,13 @@ class A2L:
         def named(kind):
             out = {}
             for b in groups.get(kind, []):
-                if not b.tokens or b.tokens[0] in out:
-                    raise FormatError(f"{kind} 名称缺失或重复")
+                if b.tokens and b.tokens[0] in out:
+                    # 比较完整语法树（含子块）；词法阶段已剔除注释与空白。
+                    if b == out[b.tokens[0]]:
+                        continue
+                    raise FormatError(f"{kind} 定义冲突: {b.tokens[0]}")
+                if not b.tokens:
+                    raise FormatError(f"{kind} 名称缺失")
                 out[b.tokens[0]] = b
             return out
 
