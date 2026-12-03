@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "a2l-hex-calibrator"
-version = "1.2.1"
+version = "1.2.2"
 description = "依据 A2L 描述安全编辑 Intel HEX 标定参数的离线工具"
 readme = "README.md"
 requires-python = ">=3.12"

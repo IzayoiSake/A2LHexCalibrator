@@ -36,12 +36,33 @@ class A2L:
         for b in module.children:
             groups.setdefault(b.kind, []).append(b)
 
+        conflicting_methods = set()
+
+        def method_key(block):
+            # 单位不参与数值换算；子块、显示格式和未知选项仍须严格一致。
+            t = block.tokens
+            if len(t) < 5:
+                return None
+            formula = (t[2], *t[5:])
+            if formula == ("RAT_FUNC", "COEFFS", "0", "1", "0", "0", "0", "1"):
+                formula = ("IDENTICAL",)
+            return t[3], formula, block.children
+
         def named(kind):
             out = {}
             for b in groups.get(kind, []):
                 if b.tokens and b.tokens[0] in out:
                     # 比较完整语法树（含子块）；词法阶段已剔除注释与空白。
                     if b == out[b.tokens[0]]:
+                        continue
+                    if kind == "COMPU_METHOD":
+                        old = out[b.tokens[0]]
+                        key = method_key(old)
+                        if key is None or key != method_key(b):
+                            conflicting_methods.add(b.tokens[0])
+                        elif old.tokens[4] != b.tokens[4]:
+                            # 参数自身有 PHYS_UNIT 时后续仍优先采用该显式单位。
+                            old.tokens[4] = '"?"'
                         continue
                     raise FormatError(f"{kind} 定义冲突: {b.tokens[0]}")
                 if not b.tokens:
@@ -71,10 +92,14 @@ class A2L:
                     axis.children,
                 )
             )
+        seen_objects = {}
         for b in groups.get("CHARACTERISTIC", []) + axis_blocks:
             t = b.tokens
             if not t:
                 raise FormatError("CHARACTERISTIC 名称为空")
+            if seen_objects.get((b.kind, t[0])) == b:
+                continue
+            seen_objects[b.kind, t[0]] = b
             p = Parameter(t[0])
             self.parameters.append(p)
             try:
@@ -174,6 +199,8 @@ class A2L:
                         raise FormatError("位掩码必须是范围内连续位")
                 conv_name = t[6]
                 if conv_name != "NO_COMPU_METHOD":
+                    if conv_name in conflicting_methods:
+                        raise FormatError(f"COMPU_METHOD 定义冲突: {conv_name}")
                     cb = methods.get(conv_name)
                     if not cb or len(cb.tokens) < 5:
                         raise FormatError(f"换算方法缺失：{conv_name}")
