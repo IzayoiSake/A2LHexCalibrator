@@ -1,5 +1,10 @@
 name: Build Windows release
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag
+        required: true
   push:
     tags: ['v*']
 permissions:
@@ -9,6 +14,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -19,6 +26,7 @@ jobs:
       - run: python -m PyInstaller --clean --onefile --windowed --paths src --collect-data a2l_hex_calibrator --name A2LHexCalibrator app.py
         env:
           PYTHONPATH: src
-      - run: gh release create "$env:GITHUB_REF_NAME" dist/A2LHexCalibrator.exe --verify-tag --title "$env:GITHUB_REF_NAME" --notes "Reuse identical A2L layout and conversion definitions; report conflicting definitions by name."
+      - run: gh release create "$env:RELEASE_TAG" dist/A2LHexCalibrator.exe --verify-tag --title "$env:RELEASE_TAG" --notes "Reuse identical A2L layout and conversion definitions; report conflicting definitions by name."
         env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
           GH_TOKEN: ${{ github.token }}
