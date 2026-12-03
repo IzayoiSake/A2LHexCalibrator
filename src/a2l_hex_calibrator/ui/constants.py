@@ -3,4 +3,4 @@
 from __future__ import annotations
 
 TITLE = "A2L HEX Calibrator"
-VERSION = "1.2.2"
+VERSION = "1.2.3"

@@ -26,7 +26,7 @@ jobs:
       - run: python -m PyInstaller --clean --onefile --windowed --paths src --collect-data a2l_hex_calibrator --name A2LHexCalibrator app.py
         env:
           PYTHONPATH: src
-      - run: gh release create "$env:RELEASE_TAG" dist/A2LHexCalibrator.exe --verify-tag --title "$env:RELEASE_TAG" --notes "Reuse identical A2L layout and conversion definitions; report conflicting definitions by name."
+      - run: gh release create "$env:RELEASE_TAG" dist/A2LHexCalibrator.exe --verify-tag --title "$env:RELEASE_TAG" --generate-notes
         env:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
           GH_TOKEN: ${{ github.token }}

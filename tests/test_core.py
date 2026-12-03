@@ -248,6 +248,21 @@ class CalibrationTests(unittest.TestCase):
         s.set_value(s.entries[1], "4")
         self.assertEqual(s.entries[1].raw(), 4)
 
+    def test_external_axes_map(self):
+        defs = """/begin RECORD_LAYOUT Axis AXIS_PTS_X 1 UBYTE INDEX_INCR DIRECT /end RECORD_LAYOUT
+        /begin AXIS_PTS X "" 0x80000008 NO_INPUT_QUANTITY Axis 0 NO_COMPU_METHOD 2 0 255 /end AXIS_PTS
+        /begin AXIS_PTS Y "" 0x8000000A NO_INPUT_QUANTITY Axis 0 NO_COMPU_METHOD 3 0 255 /end AXIS_PTS"""
+        axes = " ".join(f"/begin AXIS_DESCR COM_AXIS NO_INPUT_QUANTITY NO_COMPU_METHOD {n} 0 255 AXIS_PTS_REF {ref} /end AXIS_DESCR" for ref, n in [("X", 2), ("Y", 3)])
+        text = description("UBYTE", kind="MAP", defs=defs, extra=axes)
+        s = session(text, bytes(range(13)))
+        self.assertEqual(A2L(text).parameters[0].dimensions, (2, 3))
+        s.set_value(s.entries[5], "42")
+        self.assertEqual([e.raw() for e in s.entries], [0,1,2,3,4,42,8,9,10,11,12])
+        for bad in (text.replace("AXIS_PTS_REF X", "AXIS_PTS_REF Missing"),
+                    text.replace("Axis 0 NO_COMPU_METHOD 3", "Axis 0 NO_COMPU_METHOD 4"),
+                    text.replace("AXIS_PTS_X 1", "NO_AXIS_PTS_X 1 UBYTE AXIS_PTS_X 2")):
+            self.assertTrue(A2L(bad).parameters[0].problem)
+
     def test_wildcards_unicode_literal_brackets(self):
         s = session(description("UBYTE", "VAL_BLK", "NUMBER 3"), b"abc")
         e = s.entries[0]

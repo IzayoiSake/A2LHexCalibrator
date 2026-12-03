@@ -80,6 +80,7 @@ class A2L:
         # AXIS_PTS describes separately stored calibration axes. Only direct layouts
         # with explicit maximum length and no runtime count prefix are supported.
         axis_blocks = []
+        shared_axes = named("AXIS_PTS")
         for axis in groups.get("AXIS_PTS", []):
             t = axis.tokens
             if len(t) < 10:
@@ -165,6 +166,22 @@ class A2L:
                         axes = [c for c in b.children if c.kind == "AXIS_DESCR"]
                         for axis in axes:
                             at = axis.tokens
+                            if at[:1] == ["COM_AXIS"]:
+                                # 只从独立、定长、直接存储的共享轴推导点数。
+                                # 动态点数、指针或复杂布局不能用最大点数替代。
+                                ref = shared_axes.get(at[7]) if len(at) == 8 and at[6] == "AXIS_PTS_REF" else None
+                                if ref is None or len(ref.tokens) != 10 or axis.children or ref.children:
+                                    raise FormatError("共享轴引用缺失或含不支持的属性")
+                                dep = layouts.get(ref.tokens[4])
+                                if dep is None or dep.children or len(dep.tokens) != 6:
+                                    raise FormatError("共享轴不是定长直接布局")
+                                key, pos, dtype, direction, access = dep.tokens[1:]
+                                if (key, pos, direction, access) != ("AXIS_PTS_X", "1", "INDEX_INCR", "DIRECT") or dtype not in TYPES:
+                                    raise FormatError("共享轴含间接寻址或动态长度")
+                                if int(at[3]) != int(ref.tokens[7]) or int(at[3]) < 1:
+                                    raise FormatError("共享轴与表的点数不一致")
+                                dims.append(int(at[3]))
+                                continue
                             if len(at) < 6 or at[0] != "FIX_AXIS":
                                 raise FormatError("曲线/表无 MATRIX_DIM 且不是明确的 FIX_AXIS")
                             fixed = opt(at[6:], "FIX_AXIS_PAR", 3) or opt(
